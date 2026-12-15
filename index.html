@@ -1,0 +1,2444 @@
+<!--
+  ZingSync Studio v2.0 - Client-side Tap-to-Sync & In-Browser Whisper AI Lyrics Studio
+  Created by xJVKEx (https://xjvkex.lol)
+  GitHub: https://github.com/xJVKEx/zingsync
+  Licensed under MIT License. Please retain author attribution when hosting or adapting.
+-->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZingSync Studio — AI &amp; Tap-to-Sync LRC Lyrics Maker | xJVKEx</title>
+  <script>
+    (function () {
+      try {
+        var saved = sessionStorage.getItem('xj_theme_manual') || localStorage.getItem('theme');
+        var bh = (new Date().getUTCHours() + 7) % 24;
+        var th = (saved === 'light' || saved === 'dark') ? saved : ((bh >= 6 && bh < 18) ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', th);
+      } catch (e) { }
+    })();
+  </script>
+  <meta name="description"
+    content="100% local in-browser lyrics synchronization studio: auto-sync with WebGPU/WASM Whisper AI, rhythmic Tap-to-Sync, interactive waveform, 60fps Live Karaoke, and LRC/SRT/VTT export." />
+  <link rel="icon" type="image/webp" href="https://xjvkex.lol/logos/xjvkex_cybergoth_sakura_sigil.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    :root {
+      --bg: #06070a;
+      --surface: rgba(13, 15, 23, 0.88);
+      --surface-elev: rgba(18, 21, 32, 0.96);
+      --surface-soft: rgba(255, 255, 255, 0.035);
+      --border: rgba(255, 42, 133, 0.28);
+      --border-soft: rgba(255, 255, 255, 0.09);
+      --pink: #ff2a85;
+      --sakura: #ff7eb3;
+      --violet: #9d4edd;
+      --gold: #f5c542;
+      --cyan: #38bdf8;
+      --green: #00f5a0;
+      --danger: #f43f5e;
+      --text: #f8fafc;
+      --text-sub: #cbd5e1;
+      --muted: #94a3b8;
+      --input-bg: rgba(5, 6, 10, 0.72);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.78), 0 0 36px rgba(255, 42, 133, 0.12);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4efe6;
+      --surface: rgba(252, 249, 243, 0.94);
+      --surface-elev: rgba(255, 253, 249, 0.98);
+      --surface-soft: rgba(28, 22, 18, 0.045);
+      --border: rgba(190, 24, 93, 0.26);
+      --border-soft: rgba(28, 22, 18, 0.12);
+      --pink: #be185d;
+      --sakura: #be185d;
+      --violet: #7e22ce;
+      --gold: #b45309;
+      --cyan: #0369a1;
+      --green: #047857;
+      --danger: #be123c;
+      --text: #1c1917;
+      --text-sub: #44403c;
+      --muted: #6b645c;
+      --input-bg: rgba(237, 230, 218, 0.78);
+      --shadow: 0 18px 44px rgba(28, 22, 18, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 42, 133, 0.45) rgba(6, 7, 10, 0.35);
+    }
+
+    html[data-theme="light"] * {
+      scrollbar-color: rgba(190, 24, 93, 0.38) rgba(236, 229, 217, 0.6);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 7, 10, 0.25);
+      border-radius: 99px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, rgba(255, 42, 133, 0.6), rgba(157, 78, 221, 0.6));
+      border-radius: 99px;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Plus Jakarta Sans", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.5;
+      overflow-x: clip;
+    }
+
+    body {
+      background-image:
+        radial-gradient(ellipse 68% 45% at 50% -10%, rgba(255, 42, 133, 0.16) 0%, transparent 65%),
+        radial-gradient(ellipse 46% 36% at 88% 92%, rgba(245, 197, 66, 0.07) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(6, 7, 10, 0.84) 0%, rgba(5, 6, 9, 0.98) 72%),
+        url("https://xjvkex.lol/assets/branding/hero_inkwash_sakura_mist.webp");
+      background-size: cover;
+      background-position: center top;
+      background-attachment: fixed;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    html[data-theme="light"] body {
+      background-color: #f4efe6;
+      background-image:
+        radial-gradient(ellipse 68% 45% at 50% -10%, rgba(219, 39, 119, 0.1) 0%, transparent 65%),
+        radial-gradient(ellipse 46% 36% at 88% 92%, rgba(217, 119, 6, 0.08) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(244, 239, 230, 0.88) 0%, rgba(238, 231, 219, 0.97) 72%),
+        url("https://xjvkex.lol/assets/branding/hero_inkwash_sakura_mist.webp");
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 10, 16, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    html[data-theme="light"] .topbar {
+      background: rgba(252, 249, 243, 0.94);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 42, 133, 0.55);
+      box-shadow: 0 0 14px rgba(255, 42, 133, 0.32);
+    }
+
+    .brand-title {
+      font-family: "Cinzel", serif;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+    }
+
+    .brand-sub {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .badge.green {
+      background: rgba(0, 245, 160, 0.12);
+      color: var(--green);
+      border: 1px solid rgba(0, 245, 160, 0.35);
+    }
+
+    .badge.pink {
+      background: rgba(255, 42, 133, 0.14);
+      color: var(--sakura);
+      border: 1px solid rgba(255, 42, 133, 0.38);
+    }
+
+    .badge.cyan {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+
+    .badge.gold {
+      background: rgba(245, 197, 66, 0.12);
+      color: var(--gold);
+      border: 1px solid rgba(245, 197, 66, 0.36);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: "Space Grotesk", "Noto Sans Thai", sans-serif;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-soft);
+      color: var(--text);
+      transition: all 0.16s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--pink);
+      background: rgba(255, 42, 133, 0.13);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff2a85 0%, #9d4edd 100%);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 6px 20px rgba(255, 42, 133, 0.34);
+    }
+
+    html[data-theme="light"] .btn-primary {
+      background: linear-gradient(135deg, #be185d 0%, #7e22ce 100%);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.09);
+      background: linear-gradient(135deg, #ff2a85 0%, #9d4edd 100%);
+    }
+
+    .btn-emerald {
+      background: rgba(0, 245, 160, 0.14);
+      border-color: rgba(0, 245, 160, 0.42);
+      color: var(--green);
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      background: rgba(0, 245, 160, 0.24);
+      border-color: var(--green);
+    }
+
+    .btn-cyan {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.38);
+      color: var(--cyan);
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--cyan);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(244, 63, 94, 0.36);
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11.5px;
+      border-radius: 8px;
+    }
+
+    .btn-block {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 2px;
+    }
+
+    .seg-group button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg-group button.active {
+      background: var(--pink);
+      color: #fff;
+    }
+
+    /* Shortcut Strip */
+    .notice-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 7px 18px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--text-sub);
+      background: rgba(255, 42, 133, 0.07);
+      border-bottom: 1px solid rgba(255, 42, 133, 0.18);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      color: var(--text);
+    }
+    .beta-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 20px;
+      background: linear-gradient(90deg, rgba(245, 197, 66, 0.14), rgba(255, 42, 133, 0.12));
+      border-bottom: 1px solid rgba(245, 197, 66, 0.34);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--text);
+    }
+    .beta-banner strong { color: var(--gold); }
+    .beta-banner button {
+      background: transparent; border: 1px solid var(--border-soft); color: var(--muted);
+      border-radius: 6px; padding: 2px 8px; cursor: pointer; font-family: inherit; font-size: 10.5px;
+    }
+    .beta-banner button:hover { color: var(--text); border-color: var(--pink); }
+
+    /* Main Studio Shell */
+    .studio-shell {
+      flex: 1;
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1040px) {
+      .studio-shell {
+        grid-template-columns: 1fr;
+        padding: 14px 12px 24px;
+      }
+    }
+
+    .side-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .deck-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .deck-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 15px;
+      border-bottom: 1px solid var(--border-soft);
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    html[data-theme="light"] .deck-head {
+      background: rgba(190, 24, 93, 0.04);
+    }
+
+    .deck-title {
+      font-family: "Cinzel", serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--sakura);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .deck-body {
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ctrl-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ctrl-label {
+      font-family: "Space Grotesk", "Noto Sans Thai", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .ctrl-val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--sakura);
+    }
+
+    .studio-input,
+    .studio-select,
+    .studio-textarea {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: "JetBrains Mono", "Noto Sans Thai", monospace;
+      font-size: 12px;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.16s;
+    }
+
+    .studio-input:focus,
+    .studio-select:focus,
+    .studio-textarea:focus {
+      border-color: var(--pink);
+      box-shadow: 0 0 0 2px rgba(255, 42, 133, 0.18);
+    }
+
+    .inline-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .inline-4col {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    /* Audio Drop Mini Zone */
+    .audio-drop {
+      border: 1.5px dashed rgba(255, 42, 133, 0.42);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface-soft);
+      transition: all 0.18s;
+    }
+
+    .audio-drop:hover,
+    .audio-drop.dragover {
+      border-color: var(--pink);
+      background: rgba(255, 42, 133, 0.1);
+    }
+
+    .audio-file-name {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 42, 133, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff2a85, #ff7eb3);
+      border: 2px solid #fff;
+      box-shadow: 0 0 10px rgba(255, 42, 133, 0.55);
+      cursor: pointer;
+    }
+
+    .pill-btn {
+      padding: 6px 5px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: "JetBrains Mono", monospace;
+      text-align: center;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      transition: all 0.15s;
+    }
+
+    .pill-btn.active {
+      border-color: var(--pink);
+      background: rgba(255, 42, 133, 0.22);
+      color: #fff;
+    }
+
+    html[data-theme="light"] .pill-btn.active {
+      background: #be185d;
+    }
+
+    /* AI Progress */
+    .ai-box {
+      padding: 10px 11px;
+      border-radius: 10px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ai-status-text {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .ai-bar {
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      display: none;
+    }
+
+    .ai-bar.active {
+      display: block;
+    }
+
+    .ai-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #ff2a85);
+      transition: width 0.18s;
+    }
+
+    .ai-bar-fill.indeterminate {
+      width: 45% !important;
+      animation: aiPulseSlide 1.2s ease-in-out infinite;
+    }
+
+    @keyframes aiPulseSlide {
+      0% {
+        transform: translateX(-110%);
+      }
+
+      100% {
+        transform: translateX(240%);
+      }
+    }
+
+    .ai-console {
+      display: none;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 7px 9px;
+      max-height: 92px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    html[data-theme="light"] .ai-console {
+      background: rgba(28, 22, 18, 0.06);
+    }
+
+    .ai-console.active {
+      display: block;
+    }
+
+    /* Right Workspace */
+    .stage-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* Waveform Transport Card */
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .transport-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .time-readout {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .time-readout span {
+      color: var(--muted);
+    }
+
+    .wave-wrap {
+      position: relative;
+      height: 74px;
+      border-radius: 11px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    #waveCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .wave-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* Studio Tabs Card */
+    .workspace-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 500px;
+    }
+
+    .tab-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    html[data-theme="light"] .tab-bar {
+      background: rgba(190, 24, 93, 0.04);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: "Space Grotesk", "Noto Sans Thai", sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--surface-soft);
+    }
+
+    .tab-btn.active {
+      background: rgba(255, 42, 133, 0.18);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .tab-pane {
+      display: none;
+      padding: 16px;
+      flex: 1;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .studio-textarea {
+      min-height: 360px;
+      resize: vertical;
+      line-height: 1.65;
+      font-family: "Plus Jakarta Sans", "Noto Sans Thai", sans-serif;
+      font-size: 13.5px;
+      padding: 12px 14px;
+    }
+
+    /* Tap-to-Sync Lines List */
+    .sync-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+    }
+
+    .lines-scroll {
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .line-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-soft);
+      transition: all 0.14s;
+    }
+
+    .line-row.active-cursor {
+      border-color: var(--pink);
+      background: rgba(255, 42, 133, 0.14);
+      box-shadow: 0 0 18px rgba(255, 42, 133, 0.18);
+    }
+
+    .line-row.playing-now {
+      border-left: 3px solid var(--cyan);
+    }
+
+    .ts-btn {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-soft);
+      background: var(--input-bg);
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .ts-btn.stamped {
+      color: var(--green);
+      border-color: rgba(0, 245, 160, 0.35);
+    }
+
+    .ts-btn.est {
+      color: var(--gold);
+      border-style: dashed;
+      border-color: rgba(245, 197, 66, 0.55);
+    }
+
+    .line-text-in {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text);
+      font-family: "Plus Jakarta Sans", "Noto Sans Thai", sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 4px 7px;
+      width: 100%;
+      outline: none;
+    }
+
+    .line-text-in:focus {
+      border-color: var(--pink);
+      background: var(--input-bg);
+    }
+
+    .line-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border-soft);
+      background: var(--input-bg);
+      color: var(--text-sub);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--pink);
+      color: var(--text);
+    }
+
+    /* Live Karaoke Stage */
+    .karaoke-stage {
+      flex: 1;
+      min-height: 430px;
+      max-height: 520px;
+      overflow-y: auto;
+      border-radius: 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      padding: 44% 24px;
+      text-align: center;
+      scroll-behavior: smooth;
+    }
+
+    .k-line {
+      font-family: "Space Grotesk", "Noto Sans Thai", sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--muted);
+      opacity: 0.45;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .k-line:hover {
+      opacity: 0.85;
+    }
+
+    .k-line.past {
+      opacity: 0.35;
+    }
+
+    .k-line.active {
+      opacity: 1;
+      font-size: 25px;
+      color: #fff;
+      background: linear-gradient(90deg, transparent, rgba(255, 42, 133, 0.2), transparent);
+      text-shadow: 0 0 22px rgba(255, 42, 133, 0.7);
+      transform: scale(1.03);
+    }
+
+    html[data-theme="light"] .k-line.active {
+      color: #be185d;
+      text-shadow: none;
+    }
+
+    /* Footer */
+    .studio-footer {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 0 20px 24px;
+    }
+
+    .studio-footer-inner {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .studio-footer-inner a {
+      color: var(--sakura);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-family: "Space Grotesk", "Noto Sans Thai", sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #toast.success {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    #toast.error {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    #audioInput {
+      display: none;
+    }
+
+    @media (min-width: 1041px) {
+      html, body { height: 100vh; overflow: hidden; }
+      .topbar { padding: 8px 18px; }
+      .beta-banner { padding: 5px 18px; }
+      .notice-strip { padding: 5px 16px; }
+      .studio-shell {
+        flex: 1; min-height: 0; overflow: hidden;
+        padding: 12px 18px 10px;
+        grid-template-columns: 360px minmax(0, 1fr);
+        gap: 14px;
+        align-items: stretch;
+      }
+      .side-deck {
+        height: 100%; min-height: 0; overflow-y: auto; padding-right: 4px; gap: 10px;
+      }
+      .deck-head { padding: 8px 13px; }
+      .deck-body { padding: 10px 13px; gap: 9px; }
+      .stage-deck { height: 100%; min-height: 0; overflow: hidden; gap: 10px; }
+      .player-card { padding: 10px 14px; gap: 8px; flex-shrink: 0; }
+      .wave-wrap { height: 56px; }
+      .workspace-card { flex: 1; min-height: 0; }
+      .tab-pane.active { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; gap: 10px; }
+      .studio-textarea { flex: 1; min-height: 140px; }
+      .lines-scroll { flex: 1; min-height: 0; max-height: none; }
+      .karaoke-stage { flex: 1; min-height: 0; max-height: none; padding: 26% 24px; }
+      .studio-footer { padding: 0 18px 10px; flex-shrink: 0; }
+      .studio-footer-inner { padding: 7px 14px; font-size: 11px; }
+    }
+
+    @media (max-width: 640px) {
+      .line-row {
+        grid-template-columns: 78px minmax(0, 1fr);
+      }
+
+      .line-row-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="brand-group">
+      <a href="https://xjvkex.lol/projects.xx" class="brand" title="Back to xJVKEx Projects">
+        <img src="https://xjvkex.lol/logos/xjvkex_cybergoth_sakura_sigil.webp" alt="xJVKEx Sigil" />
+        <div>
+          <div class="brand-title">ZINGSYNC STUDIO</div>
+          <div class="brand-sub">BY xJVKEx // AI + TAP-TO-SYNC</div>
+        </div>
+      </a>
+      <span class="badge pink">v2.0</span>
+      <span class="badge green"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span id="t-local">100%
+          LOCAL</span></span>
+      <span class="badge cyan" id="gpuBadge"><i class="fa-solid fa-microchip" aria-hidden="true"></i> WebGPU /
+        WASM</span>
+    </div>
+
+    <div class="top-actions">
+      <div class="seg-group" role="group" aria-label="Language selection">
+        <button type="button" id="langEN" class="active" onclick="setLang('en')">EN</button>
+        <button type="button" id="langTH" onclick="setLang('th')">TH</button>
+      </div>
+      <button type="button" class="btn btn-sm" id="themeToggle" onclick="toggleTheme()"
+        title="Toggle Sakura Noir / Washi Dawn">
+        <i class="fa-solid fa-sun" id="themeIcon" aria-hidden="true"></i>
+      </button>
+      <a href="https://xjvkex.lol/projects/impack/" class="btn btn-sm"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>
+        Impack</a>
+      <a href="https://github.com/xJVKEx/zingsync" target="_blank" rel="noopener noreferrer" class="btn btn-sm"><i
+          class="fa-brands fa-github" aria-hidden="true"></i> GitHub</a>
+      <a href="https://xjvkex.lol/projects.xx" class="btn btn-sm"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span
+          id="t-back">Projects</span></a>
+    </div>
+  </header>
+
+  <!-- Beta / Unstable Notice Banner -->
+  <div class="beta-banner" id="zingBetaBanner">
+    <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <strong>BETA / EXPERIMENTAL AI:</strong> Local Whisper AI is slow and struggles on full mixed music. For best AI results, drop a clean vocal stem (UVR / Demucs), run AI Auto-Sync, then swap back to your main track (timestamps stay). <strong>Tap-to-Sync (<span class="kbd">↓</span> / <span class="kbd">Space</span>)</strong> works reliably.</span>
+    <button type="button" onclick="this.parentElement.style.display='none'" aria-label="Dismiss notice">Dismiss</button>
+  </div>
+
+  <!-- Shortcut Notice Strip -->
+  <div class="notice-strip">
+    <span><span class="kbd">Space</span> <span id="t-k-play">Play/Pause</span></span>
+    <span><span class="kbd">↓</span> / <span class="kbd">Enter</span> <span id="t-k-stamp">Stamp &amp;
+        Next</span></span>
+    <span><span class="kbd">↑</span> <span id="t-k-up">Move Up</span></span>
+    <span><span class="kbd">Backspace</span> / <span class="kbd">Ctrl+Z</span> <span id="t-k-undo">Undo &amp;
+        -3s</span></span>
+    <span><span class="kbd">←</span> / <span class="kbd">→</span> <span id="t-k-seek">Seek ±3s</span></span>
+  </div>
+
+  <main class="studio-shell">
+    <!-- Left Control Deck -->
+    <aside class="side-deck">
+
+      <!-- Card 1: Audio & Track Metadata -->
+      <section class="deck-card">
+        <div class="deck-head">
+          <span class="deck-title"><i class="fa-solid fa-compact-disc" aria-hidden="true"></i> <span
+              id="t-sec-audio">Audio &amp; Metadata</span></span>
+        </div>
+        <div class="deck-body">
+          <div class="audio-drop" id="audioDrop" onclick="document.getElementById('audioInput').click()">
+            <i class="fa-solid fa-waveform-lines" style="font-size:20px;color:var(--sakura);margin-bottom:4px;"
+              aria-hidden="true"></i>
+            <div class="audio-file-name" id="audioFileLabel">Drop audio file (MP3, WAV, FLAC, M4A)</div>
+          </div>
+          <input type="file" id="audioInput" accept="audio/*" />
+
+          <div class="inline-2col">
+            <div class="ctrl-group">
+              <label for="metaTitle" class="ctrl-label">Title [ti:]</label>
+              <input type="text" id="metaTitle" class="studio-input" placeholder="Track title" />
+            </div>
+            <div class="ctrl-group">
+              <label for="metaArtist" class="ctrl-label">Artist [ar:]</label>
+              <input type="text" id="metaArtist" class="studio-input" placeholder="xJVKEx" />
+            </div>
+          </div>
+          <div class="inline-2col">
+            <div class="ctrl-group">
+              <label for="metaAlbum" class="ctrl-label">Album [al:]</label>
+              <input type="text" id="metaAlbum" class="studio-input" placeholder="Single / EP" />
+            </div>
+            <div class="ctrl-group">
+              <label for="metaBy" class="ctrl-label">Synced By [by:]</label>
+              <input type="text" id="metaBy" class="studio-input" value="xJVKEx" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: In-Browser Whisper AI Auto-Sync -->
+      <section class="deck-card">
+        <div class="deck-head">
+          <span class="deck-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <span
+              id="t-sec-ai">Whisper AI Auto-Sync</span></span>
+          <span class="badge cyan">Transformers.js</span>
+        </div>
+        <div class="deck-body">
+          <div class="inline-2col">
+            <div class="ctrl-group">
+              <label for="aiModel" class="ctrl-label">Model</label>
+              <select id="aiModel" class="studio-select">
+                <option value="onnx-community/whisper-tiny_timestamped">Whisper Tiny (~40MB, Fast)</option>
+                <option value="onnx-community/whisper-base_timestamped" selected>Whisper Base (~75MB, Balanced)</option>
+                <option value="onnx-community/whisper-small_timestamped">Whisper Small (~240MB, Best)</option>
+              </select>
+            </div>
+            <div class="ctrl-group">
+              <label for="aiLang" class="ctrl-label">Vocal Language</label>
+              <select id="aiLang" class="studio-select">
+                <option value="auto" selected>Auto-Detect</option>
+                <option value="english">English</option>
+                <option value="thai">Thai</option>
+                <option value="japanese">Japanese</option>
+              </select>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <label for="aiDevice" class="ctrl-label">Compute Engine</label>
+            <select id="aiDevice" class="studio-select">
+              <option value="webgpu" selected>Auto: WebGPU → WASM Fallback (Fastest)</option>
+              <option value="wasm">WASM CPU Only (Safe, Slower)</option>
+            </select>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--text-sub);cursor:pointer;">
+            <input type="checkbox" id="vocalFilterChk" checked style="accent-color:var(--pink);" />
+            <span>Pre-filter vocals (strip wide synths &amp; sub-bass)</span>
+          </label>
+
+          <div class="ai-box">
+            <div class="ai-status-text" id="aiStatusText">
+              Runs 100% locally on WebGPU/WASM. Aligns pasted lyrics or transcribes directly from vocals.
+            </div>
+            <div class="ai-bar" id="aiBar">
+              <div class="ai-bar-fill" id="aiBarFill"></div>
+            </div>
+            <div class="ai-console" id="aiConsole" aria-live="polite"></div>
+            <div class="ai-status-text" id="aiMatchStats" style="display:none;"></div>
+            <details id="aiHeardBox" style="display:none;">
+              <summary class="ai-status-text" style="cursor:pointer;">What Whisper heard</summary>
+              <div id="aiHeardText" class="ai-status-text"
+                style="margin-top:6px;max-height:140px;overflow:auto;white-space:pre-wrap;color:var(--text);"></div>
+            </details>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" id="aiSyncBtn" onclick="runWhisperAutoSync()"
+            disabled>
+            <i class="fa-solid fa-brain" aria-hidden="true"></i>
+            <span id="t-ai-btn">AI Auto-Sync Lyrics</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Card 3: Latency, Speed & Export -->
+      <section class="deck-card">
+        <div class="deck-head">
+          <span class="deck-title"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span id="t-sec-export">Timing
+              &amp; Export</span></span>
+        </div>
+        <div class="deck-body">
+          <div class="ctrl-group">
+            <div class="ctrl-label-row">
+              <label for="offsetSlider" class="ctrl-label" id="t-offset">Latency / BT Offset</label>
+              <span class="ctrl-val" id="offsetVal">0 ms</span>
+            </div>
+            <input type="range" id="offsetSlider" min="-500" max="500" step="10" value="0" />
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="t-speed">Playback Speed</span>
+            <div class="inline-4col" id="speedPills">
+              <button type="button" class="pill-btn" onclick="setSpeed(0.5, this)">0.5x</button>
+              <button type="button" class="pill-btn" onclick="setSpeed(0.75, this)">0.75x</button>
+              <button type="button" class="pill-btn active" onclick="setSpeed(1.0, this)">1.0x</button>
+              <button type="button" class="pill-btn" onclick="setSpeed(1.25, this)">1.25x</button>
+            </div>
+          </div>
+
+          <div class="inline-2col">
+            <button type="button" class="btn btn-emerald" id="exportLrcBtn" onclick="downloadFormat('lrc')" disabled>
+              <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> .LRC
+            </button>
+            <button type="button" class="btn btn-cyan" id="copyLrcBtn" onclick="copyLrc()" disabled>
+              <i class="fa-solid fa-copy" aria-hidden="true"></i> Copy LRC
+            </button>
+          </div>
+          <div class="inline-2col">
+            <button type="button" class="btn btn-sm" id="exportSrtBtn" onclick="downloadFormat('srt')" disabled>.SRT
+              Subtitles</button>
+            <button type="button" class="btn btn-sm" id="exportVttBtn" onclick="downloadFormat('vtt')" disabled>.VTT
+              Captions</button>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- Right Workspace Stage -->
+    <section class="stage-deck">
+
+      <!-- Audio Transport + Interactive Waveform -->
+      <div class="player-card">
+        <div class="transport-row">
+          <div class="transport-left">
+            <button type="button" class="btn btn-primary btn-sm" id="playPauseBtn" onclick="togglePlay()" disabled>
+              <i class="fa-solid fa-play" id="playIcon" aria-hidden="true"></i> <span id="playLabel">Play</span>
+            </button>
+            <button type="button" class="btn btn-sm" onclick="seekRelative(-3)" id="rwBtn" disabled>-3s</button>
+            <button type="button" class="btn btn-sm" onclick="seekRelative(3)" id="ffBtn" disabled>+3s</button>
+          </div>
+          <div class="time-readout">
+            <span id="curTimeLabel" style="color:var(--sakura);">00:00.00</span> <span>/</span> <span
+              id="durTimeLabel">00:00.00</span>
+          </div>
+        </div>
+
+        <div class="wave-wrap" id="waveWrap" title="Click anywhere on waveform to seek">
+          <canvas id="waveCanvas"></canvas>
+          <div class="wave-hint" id="waveHint">Load an audio track to render interactive waveform &amp; lyric markers
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Studio Tabs -->
+      <div class="workspace-card">
+        <div class="tab-bar">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="setup" onclick="switchTab('setup')"><i
+                class="fa-solid fa-align-left" aria-hidden="true"></i> <span id="t-tab-setup">1. Lyrics
+                Input</span></button>
+            <button type="button" class="tab-btn" data-tab="sync" onclick="switchTab('sync')"><i
+                class="fa-solid fa-stopwatch" aria-hidden="true"></i> <span id="t-tab-sync">2. Tap &amp;
+                Edit</span></button>
+            <button type="button" class="tab-btn" data-tab="karaoke" onclick="switchTab('karaoke')"><i
+                class="fa-solid fa-microphone-lines" aria-hidden="true"></i> <span id="t-tab-karaoke">3. Live
+                Karaoke</span></button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge pink" id="stampedStats">0 / 0 synced</span>
+            <button type="button" class="btn btn-emerald btn-sm" id="topExportLrcBtn" onclick="downloadFormat('lrc')" disabled title="Download .LRC"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> .LRC</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Setup / Paste Lyrics -->
+        <div class="tab-pane active" id="pane-setup">
+          <textarea id="rawLyricsInput" class="studio-textarea"
+            placeholder="Paste plain lyrics (one line per bar) OR paste an existing .lrc file with [mm:ss.xx] timestamps...&#10;&#10;Tip: Leave empty and click 'AI Auto-Sync Lyrics' to transcribe directly from your audio track."></textarea>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+            <label
+              style="display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-sub);cursor:pointer;">
+              <input type="checkbox" id="stripSectionTags" checked style="accent-color:var(--pink);" />
+              <span>Strip <code>[Verse]</code> / Suno cue tags</span>
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm"
+                onclick="document.getElementById('rawLyricsInput').value=''">Clear Text</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="loadLyricsToEditor()">
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Load into Sync Studio
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Tap-to-Sync & Fine Tune -->
+        <div class="tab-pane" id="pane-sync">
+          <div class="sync-controls-bar">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="this.blur();stampActiveLine()"
+                id="stampBtn"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> Stamp Active (↓)</button>
+              <button type="button" class="btn btn-sm" onclick="this.blur();undoLastStamp()"><i
+                  class="fa-solid fa-rotate-left" aria-hidden="true"></i> Undo &amp; -3s (Backspace)</button>
+              <button type="button" class="btn btn-sm" onclick="this.blur();insertBreakAfterCursor()"><i
+                  class="fa-solid fa-music" aria-hidden="true"></i> + Break</button>
+              <label
+                style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-sub);cursor:pointer;margin-left:4px;">
+                <input type="checkbox" id="followPlayhead" checked style="accent-color:var(--pink);" />
+                <span>Follow Song</span>
+              </label>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="clearAllTimestamps()">Reset Timestamps</button>
+          </div>
+          <div class="lines-scroll" id="linesList"></div>
+        </div>
+
+        <!-- Tab 3: Live Karaoke -->
+        <div class="tab-pane" id="pane-karaoke">
+          <div class="karaoke-stage" id="karaokeStage">
+            <div class="k-line">Load audio &amp; sync lyrics to preview live karaoke</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="studio-footer">
+    <div class="studio-footer-inner">
+      <div><strong>ZingSync Studio v2.0</strong> · Built by <a href="https://xjvkex.lol">xJVKEx</a> · 100% Client-Side
+        Audio &amp; Whisper Engine</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;">
+        <a href="https://github.com/xJVKEx/zingsync" target="_blank" rel="noopener noreferrer"><i
+            class="fa-brands fa-github" aria-hidden="true"></i> Source</a>
+        <a href="THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer"><i
+            class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Licenses</a>
+        <a href="https://xjvkex.lol/wishlist.xx"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Support</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ─── State & Audio Engine ─────────────────────────────────────────────────
+    const audio = new Audio();
+    let audioObjectUrl = '';
+    let decodedPcm16k = null;
+    let decodedVocalPcm16k = null;
+    let wavePeaks = null;
+    let lines = []; // { id, time: number|null, text: string }
+    let cursorIdx = 0;
+    let stampHistory = [];
+    let offsetMs = 0;
+    let lineIdSeq = 0;
+    let currentTab = 'setup';
+    let currentLang = localStorage.getItem('lang') || 'en';
+    let currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+    let whisperWorker = null;
+
+    const isMobileDevice = window.matchMedia('(pointer: coarse)').matches || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+    if (isMobileDevice) {
+      document.getElementById('gpuBadge').innerHTML = '<i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Mobile (Tap-to-Sync)';
+      document.getElementById('aiStatusText').textContent = 'AI Auto-Sync is locked on mobile devices (browser RAM limit). Tap-to-Sync works at full speed.';
+      document.getElementById('t-ai-btn').textContent = 'AI Locked on Mobile (Use PC)';
+    } else if (navigator.gpu) {
+      document.getElementById('gpuBadge').innerHTML = '<i class="fa-solid fa-microchip" aria-hidden="true"></i> WebGPU / WASM';
+    } else {
+      document.getElementById('gpuBadge').innerHTML = '<i class="fa-solid fa-microchip" aria-hidden="true"></i> WASM CPU';
+    }
+
+    // ─── Theme & i18n ─────────────────────────────────────────────────────────
+    function applyTheme(th) {
+      currentTheme = th === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      document.getElementById('themeIcon').className = currentTheme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      try {
+        localStorage.setItem('theme', currentTheme);
+        sessionStorage.setItem('xj_theme_manual', currentTheme);
+      } catch (e) { }
+      drawWaveform();
+    }
+    function toggleTheme() { applyTheme(currentTheme === 'dark' ? 'light' : 'dark'); }
+
+    const I18N = {
+      en: {
+        local: '100% LOCAL', back: 'Projects', kPlay: 'Play/Pause', kStamp: 'Stamp & Next',
+        kUndo: 'Undo & -3s', kSeek: 'Seek ±3s', secAudio: 'Audio & Metadata',
+        secAi: 'Whisper AI Auto-Sync', aiBtn: 'AI Auto-Sync Lyrics', secExport: 'Timing & Export',
+        offset: 'Latency / BT Offset', speed: 'Playback Speed', tabSetup: '1. Lyrics Input',
+        tabSync: '2. Tap & Edit', tabKaraoke: '3. Live Karaoke'
+      },
+      th: {
+        local: 'ทำงานในเครื่อง 100%', back: 'โปรเจกต์', kPlay: 'เล่น/หยุด', kStamp: 'มาร์กเวลา',
+        kUndo: 'ย้อนกลับ -3วิ', kSeek: 'ข้าม ±3วิ', secAudio: 'ไฟล์เสียงและข้อมูลเพลง',
+        secAi: 'ซิงค์อัตโนมัติด้วย Whisper AI', aiBtn: 'ซิงค์เนื้อเพลงด้วย AI', secExport: 'เวลาและการส่งออก',
+        offset: 'ชดเชยดีเลย์ / บลูทูธ', speed: 'ความเร็วเล่นเพลง', tabSetup: '1. วางเนื้อเพลง',
+        tabSync: '2. กดซิงค์และแก้ไข', tabKaraoke: '3. คาราโอเกะสด'
+      }
+    };
+    function setLang(lang) {
+      currentLang = lang === 'th' ? 'th' : 'en';
+      localStorage.setItem('lang', currentLang);
+      document.getElementById('langEN').classList.toggle('active', currentLang === 'en');
+      document.getElementById('langTH').classList.toggle('active', currentLang === 'th');
+      const d = I18N[currentLang];
+      const map = {
+        't-local': d.local, 't-back': d.back, 't-k-play': d.kPlay, 't-k-stamp': d.kStamp,
+        't-k-undo': d.kUndo, 't-k-seek': d.kSeek, 't-sec-audio': d.secAudio,
+        't-sec-ai': d.secAi, 't-ai-btn': d.aiBtn, 't-sec-export': d.secExport,
+        't-offset': d.offset, 't-speed': d.speed, 't-tab-setup': d.tabSetup,
+        't-tab-sync': d.tabSync, 't-tab-karaoke': d.tabKaraoke
+      };
+      Object.entries(map).forEach(([id, txt]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      });
+    }
+
+    // ─── Audio Loading & 16kHz PCM + Waveform Decode ──────────────────────────
+    const audioDrop = document.getElementById('audioDrop');
+    audioDrop.addEventListener('dragover', (e) => { e.preventDefault(); audioDrop.classList.add('dragover'); });
+    audioDrop.addEventListener('dragleave', () => audioDrop.classList.remove('dragover'));
+    audioDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      audioDrop.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) loadAudioFile(e.dataTransfer.files[0]);
+    });
+    document.getElementById('audioInput').addEventListener('change', (e) => {
+      if (e.target.files[0]) loadAudioFile(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    async function loadAudioFile(file) {
+      if (!file.type.startsWith('audio/') && !/\.(mp3|wav|flac|ogg|m4a|aac|opus)$/i.test(file.name)) {
+        showToast('Please select an audio file', 'error');
+        return;
+      }
+      if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl = URL.createObjectURL(file);
+      audio.src = audioObjectUrl;
+      audio.load();
+      audio.playbackRate = currentSpeed;
+
+      document.getElementById('audioFileLabel').textContent = file.name;
+      const baseTitle = file.name.replace(/\.[^.]+$/, '');
+      if (!document.getElementById('metaTitle').value) {
+        document.getElementById('metaTitle').value = baseTitle;
+      }
+
+      ['playPauseBtn', 'rwBtn', 'ffBtn'].forEach(id => {
+        document.getElementById(id).disabled = false;
+      });
+      document.getElementById('aiSyncBtn').disabled = isMobileDevice;
+
+      document.getElementById('waveHint').textContent = 'Decoding waveform & 16kHz AI buffer...';
+      try {
+        const buf = await file.arrayBuffer();
+        const actx = new (window.AudioContext || window.webkitAudioContext)();
+        const decoded = await actx.decodeAudioData(buf);
+        await actx.close();
+
+        // Build waveform peaks (400 buckets)
+        const ch0 = decoded.getChannelData(0);
+        const buckets = 400;
+        const step = Math.max(1, Math.floor(ch0.length / buckets));
+        wavePeaks = new Float32Array(buckets);
+        for (let i = 0; i < buckets; i++) {
+          let max = 0;
+          const start = i * step;
+          for (let j = 0; j < step && (start + j) < ch0.length; j++) {
+            const v = Math.abs(ch0[start + j]);
+            if (v > max) max = v;
+          }
+          wavePeaks[i] = max;
+        }
+
+        // Resample to 16kHz mono Float32Array for Whisper
+        const targetRate = 16000;
+        const offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetRate), targetRate);
+        const src = offline.createBufferSource();
+        src.buffer = decoded;
+        src.connect(offline.destination);
+        src.start(0);
+        const rendered = await offline.startRendering();
+        decodedPcm16k = rendered.getChannelData(0);
+
+        // Build vocal pre-filtered 16kHz buffer (center-channel mid-side + 180Hz-4.8kHz bandpass)
+        try {
+          const vOffline = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetRate), targetRate);
+          const midBuf = vOffline.createBuffer(1, decoded.length, decoded.sampleRate);
+          const outCh = midBuf.getChannelData(0);
+          if (decoded.numberOfChannels >= 2) {
+            const L = decoded.getChannelData(0);
+            const R = decoded.getChannelData(1);
+            for (let i = 0; i < decoded.length; i++) {
+              const mid = 0.5 * (L[i] + R[i]);
+              const side = Math.abs(L[i] - R[i]);
+              const gate = Math.max(0.12, 1 - Math.min(1, side * 1.4));
+              outCh[i] = mid * gate;
+            }
+          } else {
+            outCh.set(ch0);
+          }
+          const vSrc = vOffline.createBufferSource();
+          vSrc.buffer = midBuf;
+          const hp = vOffline.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 180;
+          const lp = vOffline.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 4800;
+          vSrc.connect(hp);
+          hp.connect(lp);
+          lp.connect(vOffline.destination);
+          vSrc.start(0);
+          const vRendered = await vOffline.startRendering();
+          decodedVocalPcm16k = vRendered.getChannelData(0);
+        } catch (vfErr) {
+          decodedVocalPcm16k = decodedPcm16k;
+        }
+
+        document.getElementById('waveHint').style.display = 'none';
+        drawWaveform();
+        showToast('Audio & waveform ready', 'success');
+      } catch (err) {
+        document.getElementById('waveHint').textContent = 'Waveform preview unavailable (playback still works)';
+      }
+    }
+
+    audio.addEventListener('loadedmetadata', () => {
+      document.getElementById('durTimeLabel').textContent = formatTime(audio.duration || 0);
+      drawWaveform();
+    });
+    audio.addEventListener('play', () => {
+      document.getElementById('playIcon').className = 'fa-solid fa-pause';
+      document.getElementById('playLabel').textContent = 'Pause';
+    });
+    audio.addEventListener('pause', () => {
+      document.getElementById('playIcon').className = 'fa-solid fa-play';
+      document.getElementById('playLabel').textContent = 'Play';
+    });
+    audio.addEventListener('ended', () => {
+      document.getElementById('playIcon').className = 'fa-solid fa-play';
+      document.getElementById('playLabel').textContent = 'Play';
+    });
+
+    function togglePlay() {
+      if (!audio.src) return;
+      if (audio.paused) audio.play();
+      else audio.pause();
+    }
+    function seekRelative(sec) {
+      if (!audio.duration) return;
+      audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + sec));
+    }
+    let currentSpeed = 1.0;
+    function setSpeed(rate, btn) {
+      currentSpeed = rate;
+      audio.playbackRate = rate;
+      document.querySelectorAll('#speedPills .pill-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    document.getElementById('offsetSlider').addEventListener('input', (e) => {
+      offsetMs = parseInt(e.target.value, 10) || 0;
+      document.getElementById('offsetVal').textContent = (offsetMs > 0 ? '+' : '') + offsetMs + ' ms';
+    });
+
+    // Interactive Waveform Click-to-Seek + Lyric Markers
+    const waveWrap = document.getElementById('waveWrap');
+    const waveCanvas = document.getElementById('waveCanvas');
+    waveWrap.addEventListener('click', (e) => {
+      if (!audio.duration) return;
+      const rect = waveWrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      audio.currentTime = ratio * audio.duration;
+      drawWaveform();
+    });
+
+    function drawWaveform() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = waveWrap.clientWidth || 600;
+      const h = waveWrap.clientHeight || 74;
+      if (waveCanvas.width !== w * dpr || waveCanvas.height !== h * dpr) {
+        waveCanvas.width = w * dpr;
+        waveCanvas.height = h * dpr;
+      }
+      const ctx = waveCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const dur = audio.duration || 0;
+      const curRatio = dur > 0 ? (audio.currentTime / dur) : 0;
+
+      if (wavePeaks) {
+        const barW = w / wavePeaks.length;
+        for (let i = 0; i < wavePeaks.length; i++) {
+          const x = i * barW;
+          const barH = Math.max(3, wavePeaks[i] * (h - 14));
+          const y = (h - barH) / 2;
+          const passed = (i / wavePeaks.length) <= curRatio;
+          ctx.fillStyle = passed ? '#ff2a85' : (currentTheme === 'light' ? 'rgba(28,22,18,0.22)' : 'rgba(148,163,184,0.32)');
+          ctx.fillRect(x, y, Math.max(1, barW - 0.8), barH);
+        }
+      }
+
+      // Stamped lyric markers
+      if (dur > 0) {
+        ctx.fillStyle = '#00f5a0';
+        lines.forEach(l => {
+          if (l.time !== null) {
+            const mx = (l.time / dur) * w;
+            ctx.fillRect(mx, 0, 1.5, 10);
+          }
+        });
+        // Playhead
+        const px = curRatio * w;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(px - 1, 0, 2, h);
+      }
+    }
+
+    // ─── In-Browser Whisper AI Worker (Transformers.js v3) ────────────────────
+    function getWhisperWorker() {
+      if (whisperWorker) return whisperWorker;
+      const workerCode = `
+        import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
+        env.allowLocalModels = false;
+        let cachedKey = '';
+        let transcriber = null;
+
+        async function loadPipe(model, dev) {
+          return await pipeline('automatic-speech-recognition', model, {
+            device: dev,
+            dtype: dev === 'webgpu' ? 'fp32' : 'q8',
+            progress_callback: (p) => {
+              if (p.status === 'progress' && p.total) {
+                self.postMessage({ status: 'progress', pct: Math.round((p.loaded / p.total) * 100), file: p.file || '' });
+              }
+            }
+          });
+        }
+
+        self.onmessage = async (ev) => {
+          const { type, audio, model, language, preferredDevice } = ev.data;
+          if (type !== 'run') return;
+          try {
+            let dev = (preferredDevice === 'webgpu' && typeof navigator !== 'undefined' && navigator.gpu) ? 'webgpu' : 'wasm';
+            const key = model + '|' + dev;
+            if (!transcriber || cachedKey !== key) {
+              self.postMessage({ status: 'loading', message: 'Loading ' + model + ' on ' + dev.toUpperCase() + '...' });
+              try {
+                transcriber = await loadPipe(model, dev);
+              } catch (gpuErr) {
+                if (dev === 'webgpu') {
+                  dev = 'wasm';
+                  self.postMessage({ status: 'loading', message: 'WebGPU unavailable, switching to WASM CPU...' });
+                  transcriber = await loadPipe(model, 'wasm');
+                } else {
+                  throw gpuErr;
+                }
+              }
+              cachedKey = model + '|' + dev;
+            }
+            self.postMessage({ status: 'running', message: 'Aligning vocals & timestamps (' + dev.toUpperCase() + ')...' });
+            let chunkIdx = 0;
+            const opts = {
+              chunk_length_s: 30,
+              stride_length_s: 5,
+              return_timestamps: true,
+              chunk_callback: (ch) => {
+                chunkIdx++;
+                self.postMessage({
+                  status: 'chunk',
+                  chunkIdx,
+                  text: (ch && ch.text) ? String(ch.text).trim() : '',
+                  timestamp: ch ? ch.timestamp : null
+                });
+              }
+            };
+            if (language && language !== 'auto') opts.language = language;
+            let output;
+            try {
+              output = await transcriber(audio, opts);
+            } catch (tsErr) {
+              if (dev === 'webgpu') {
+                self.postMessage({ status: 'loading', message: 'WebGPU inference failed, switching to WASM CPU...' });
+                transcriber = await loadPipe(model, 'wasm');
+                cachedKey = model + '|wasm';
+                self.postMessage({ status: 'running', message: 'Aligning vocals & timestamps (WASM)...' });
+                output = await transcriber(audio, opts);
+              } else {
+                throw tsErr;
+              }
+            }
+            self.postMessage({ status: 'done', output });
+          } catch (err) {
+            self.postMessage({ status: 'error', message: err?.message || String(err) });
+          }
+        };
+      `;
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      whisperWorker = new Worker(URL.createObjectURL(blob), { type: 'module' });
+      whisperWorker.onerror = (ev) => {
+        const btn = document.getElementById('aiSyncBtn');
+        btn.disabled = !audio.src;
+        document.getElementById('aiBar').classList.remove('active');
+        document.getElementById('aiStatusText').textContent = 'AI engine failed to start (CDN blocked or offline?). Tap-to-Sync still works.';
+        showToast('Whisper engine failed to load', 'error');
+        try { whisperWorker.terminate(); } catch (e) { }
+        whisperWorker = null;
+        if (ev && ev.preventDefault) ev.preventDefault();
+      };
+      return whisperWorker;
+    }
+
+    let aiElapsedTimer = null;
+    function logAiConsole(line) {
+      const box = document.getElementById('aiConsole');
+      if (!box) return;
+      box.classList.add('active');
+      const ts = new Date().toTimeString().slice(0, 8);
+      box.textContent += (box.textContent ? '\n' : '') + `[${ts}] ${line}`;
+      box.scrollTop = box.scrollHeight;
+    }
+    function stopAiElapsed() {
+      if (aiElapsedTimer) { clearInterval(aiElapsedTimer); aiElapsedTimer = null; }
+      document.getElementById('aiBarFill')?.classList.remove('indeterminate');
+    }
+
+    function runWhisperAutoSync() {
+      if (isMobileDevice) {
+        showToast('AI Auto-Sync is desktop-only. Use Tap-to-Sync on mobile.', 'error');
+        return;
+      }
+      if (!decodedPcm16k) {
+        showToast('Load an audio file first', 'error');
+        return;
+      }
+      const rawText = document.getElementById('rawLyricsInput').value.trim();
+      if (rawText && lines.length === 0) {
+        loadLyricsToEditor(false);
+      }
+
+      const btn = document.getElementById('aiSyncBtn');
+      const bar = document.getElementById('aiBar');
+      const fill = document.getElementById('aiBarFill');
+      const st = document.getElementById('aiStatusText');
+      const consoleBox = document.getElementById('aiConsole');
+      const modelId = document.getElementById('aiModel').value;
+      btn.disabled = true;
+      bar.classList.add('active');
+      fill.classList.remove('indeterminate');
+      fill.style.width = '5%';
+      consoleBox.textContent = '';
+      consoleBox.classList.add('active');
+      st.textContent = 'Starting local Whisper worker...';
+      logAiConsole(`Starting ${modelId} (${navigator.gpu ? 'WebGPU' : 'WASM'})...`);
+
+      const worker = getWhisperWorker();
+      let lastLoggedFile = '';
+      const estTotalChunks = Math.max(1, Math.ceil((audio.duration || (srcPcm.length / 16000)) / 25));
+      const heardBox = document.getElementById('aiHeardBox');
+      const heardTextEl = document.getElementById('aiHeardText');
+      if (heardTextEl) heardTextEl.textContent = '';
+      worker.onmessage = (ev) => {
+        const msg = ev.data;
+        if (msg.status === 'loading') {
+          st.textContent = msg.message;
+          logAiConsole(msg.message);
+        } else if (msg.status === 'progress') {
+          fill.classList.remove('indeterminate');
+          fill.style.width = msg.pct + '%';
+          st.textContent = `Loading weights (${msg.pct}%) ${msg.file}`;
+          if (msg.file && msg.file !== lastLoggedFile) {
+            lastLoggedFile = msg.file;
+            logAiConsole(`Fetching ${msg.file}...`);
+          }
+        } else if (msg.status === 'running') {
+          fill.classList.add('indeterminate');
+          const t0 = Date.now();
+          stopAiElapsed();
+          fill.classList.add('indeterminate');
+          st.textContent = `${msg.message} (0s)`;
+          logAiConsole(msg.message);
+          aiElapsedTimer = setInterval(() => {
+            const sec = Math.floor((Date.now() - t0) / 1000);
+            st.textContent = `${msg.message} (${sec}s)`;
+          }, 1000);
+        } else if (msg.status === 'chunk') {
+          fill.classList.remove('indeterminate');
+          const pct = Math.min(95, Math.round((msg.chunkIdx / estTotalChunks) * 100));
+          fill.style.width = Math.max(8, pct) + '%';
+          if (msg.text) {
+            logAiConsole(`Chunk ${msg.chunkIdx}/${estTotalChunks}: "${msg.text.slice(0, 64)}"`);
+            if (heardBox && heardTextEl) {
+              heardBox.style.display = 'block';
+              heardTextEl.textContent += (heardTextEl.textContent ? ' ' : '') + msg.text;
+            }
+          } else {
+            logAiConsole(`Chunk ${msg.chunkIdx}/${estTotalChunks} processed`);
+          }
+        } else if (msg.status === 'done') {
+          stopAiElapsed();
+          btn.disabled = false;
+          bar.classList.remove('active');
+          const chunkCount = Array.isArray(msg.output?.chunks) ? msg.output.chunks.length : 0;
+          logAiConsole(`Received ${chunkCount} timestamp chunks.`);
+          applyWhisperOutput(msg.output);
+          st.textContent = 'Auto-sync complete. Fine-tune any line in Tap & Edit.';
+          switchTab('sync');
+          playDoneChime();
+          showToast('Whisper AI auto-sync complete', 'success');
+        } else if (msg.status === 'error') {
+          stopAiElapsed();
+          btn.disabled = false;
+          bar.classList.remove('active');
+          st.textContent = 'AI Error: ' + msg.message;
+          logAiConsole('ERROR: ' + msg.message);
+          showToast('Whisper failed: ' + msg.message, 'error');
+        }
+      };
+
+      const useVocalFilter = document.getElementById('vocalFilterChk')?.checked && decodedVocalPcm16k;
+      const srcPcm = useVocalFilter ? decodedVocalPcm16k : decodedPcm16k;
+      logAiConsole(useVocalFilter ? 'Using center-channel vocal pre-filter (180Hz–4.8kHz)...' : 'Using raw mix audio...');
+      const copyPcm = new Float32Array(srcPcm);
+      worker.postMessage({
+        type: 'run',
+        audio: copyPcm,
+        model: modelId,
+        language: document.getElementById('aiLang').value,
+        preferredDevice: document.getElementById('aiDevice')?.value || 'wasm'
+      }, [copyPcm.buffer]);
+    }
+
+    function applyWhisperOutput(output) {
+      const chunks = Array.isArray(output?.chunks) ? output.chunks : [];
+      const heardBox = document.getElementById('aiHeardBox');
+      document.getElementById('aiHeardText').textContent = (output?.text || '').trim() || '(nothing recognised: vocals may be too quiet, whispered, or buried under the mix)';
+      heardBox.style.display = 'block';
+      if (chunks.length === 0) {
+        if (output?.text && lines.length === 0) {
+          lines = [{ id: ++lineIdSeq, time: 0, text: output.text.trim() }];
+          renderLines();
+          updateSyncStats();
+        }
+        return;
+      }
+
+      // If user had no pasted lyrics, build clean phrase lines from Whisper chunks
+      if (lines.length === 0) {
+        let curText = '';
+        let curStart = null;
+        let lastEnd = 0;
+        const built = [];
+        chunks.forEach(ch => {
+          const tStart = Array.isArray(ch.timestamp) && typeof ch.timestamp[0] === 'number' ? ch.timestamp[0] : lastEnd;
+          const tEnd = Array.isArray(ch.timestamp) && typeof ch.timestamp[1] === 'number' ? ch.timestamp[1] : tStart + 0.4;
+          const tok = (ch.text || '').trim();
+          if (!tok) return;
+          if (curStart === null) curStart = tStart;
+          const gap = tStart - lastEnd;
+          const endPunct = /[.!?。！？]$/.test(curText);
+          if ((gap > 1.1 || endPunct || curText.length > 48) && curText.trim()) {
+            built.push({ id: ++lineIdSeq, time: Math.max(0, curStart), text: curText.trim() });
+            curText = tok;
+            curStart = tStart;
+          } else {
+            curText = curText ? (curText + ' ' + tok) : tok;
+          }
+          lastEnd = tEnd;
+        });
+        if (curText.trim()) {
+          built.push({ id: ++lineIdSeq, time: Math.max(0, curStart || 0), text: curText.trim() });
+        }
+        lines = built;
+        renderLines();
+        updateSyncStats();
+        drawWaveform();
+        return;
+      }
+
+      // Expand segment or word chunks into a clean single-word stream (interpolating within segments)
+      const wordStream = [];
+      const dur = audio.duration || 240;
+      chunks.forEach((ch, idx) => {
+        const tStart = Array.isArray(ch.timestamp) && typeof ch.timestamp[0] === 'number' ? ch.timestamp[0] : 0;
+        const nextStart = (idx + 1 < chunks.length && Array.isArray(chunks[idx + 1].timestamp) && typeof chunks[idx + 1].timestamp[0] === 'number')
+          ? chunks[idx + 1].timestamp[0]
+          : Math.min(dur, tStart + 3.5);
+        const tEnd = (Array.isArray(ch.timestamp) && typeof ch.timestamp[1] === 'number')
+          ? ch.timestamp[1]
+          : Math.max(tStart + 0.3, nextStart);
+        const rawWords = (ch.text || '').trim().split(/\s+/).map(normalizeTok).filter(Boolean);
+        if (rawWords.length === 0) return;
+        const span = Math.max(0.2, tEnd - tStart);
+        rawWords.forEach((w, wi) => {
+          wordStream.push({
+            word: w,
+            time: tStart + (wi / rawWords.length) * span
+          });
+        });
+      });
+
+      if (wordStream.length === 0) return;
+
+      const STOP = new Set(['a','i','in','on','at','to','of','it','is','my','me','we','be','so','or','no','by','up','the','and','for','but','you']);
+      let wPtr = 0;
+      let matchedCount = 0;
+      const anchors = new Array(lines.length).fill(null);
+
+      lines.forEach((line, idx) => {
+        line.est = false;
+        const lineTokens = normalizeTok(line.text).split(/\s+/).filter(Boolean);
+        if (lineTokens.length === 0) return;
+
+        // Constrain search window to monotonic forward band around expected song position
+        const expectedTime = (idx / Math.max(1, lines.length)) * dur;
+        const maxJumpTime = Math.max(expectedTime + 45, (idx > 0 && anchors[idx - 1] !== null ? anchors[idx - 1] : 0) + 55);
+        let bestIdx = -1;
+        let bestScore = 0;
+
+        for (let i = wPtr; i < wordStream.length; i++) {
+          if (wordStream[i].time > maxJumpTime && bestIdx >= 0) break;
+          if (wordStream[i].time > maxJumpTime + 25) break;
+
+          let score = 0;
+          let contentHits = 0;
+          const checkLen = Math.min(4, lineTokens.length);
+          for (let k = 0; k < checkLen && (i + k) < wordStream.length; k++) {
+            const target = lineTokens[k];
+            const cand = wordStream[i + k].word;
+            const isStop = STOP.has(target) || target.length <= 2;
+            if (cand === target) {
+              score += isStop ? 1.0 : 3.5;
+              if (!isStop) contentHits++;
+            } else if (target.length >= 4 && cand.length >= 4 && (cand.includes(target) || target.includes(cand))) {
+              score += 1.5;
+              contentHits++;
+            }
+          }
+          if (score > bestScore && (contentHits >= 1 || lineTokens.length <= 2)) {
+            bestScore = score;
+            bestIdx = i;
+          }
+        }
+
+        const minReq = lineTokens.length <= 2 ? 2.0 : 4.5;
+        if (bestIdx >= 0 && bestScore >= minReq) {
+          anchors[idx] = wordStream[bestIdx].time;
+          line.time = wordStream[bestIdx].time;
+          matchedCount++;
+          wPtr = Math.min(wordStream.length - 1, bestIdx + Math.max(1, Math.floor(lineTokens.length * 0.7)));
+        }
+      });
+
+      // Interpolate unmatched lines smoothly between surrounding matched anchors
+      for (let idx = 0; idx < lines.length; idx++) {
+        if (anchors[idx] !== null) continue;
+        let prevIdx = idx - 1;
+        while (prevIdx >= 0 && anchors[prevIdx] === null) prevIdx--;
+        let nextIdx = idx + 1;
+        while (nextIdx < lines.length && anchors[nextIdx] === null) nextIdx++;
+
+        const prevTime = prevIdx >= 0 ? anchors[prevIdx] : 0;
+        const nextTime = nextIdx < lines.length ? anchors[nextIdx] : dur;
+        const spanCount = nextIdx - prevIdx;
+        const step = idx - prevIdx;
+        lines[idx].time = Math.min(dur, prevTime + ((nextTime - prevTime) * (step / spanCount)));
+        lines[idx].est = true;
+      }
+
+      const statEl = document.getElementById('aiMatchStats');
+      const countable = lines.filter(l => normalizeTok(l.text)).length;
+      statEl.style.display = 'block';
+      statEl.textContent = `Matched ${matchedCount} of ${countable} lines. Yellow dashed timestamps are estimates, not heard.`;
+
+      renderLines();
+      updateSyncStats();
+      drawWaveform();
+    }
+
+    function normalizeTok(s) {
+      return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').trim();
+    }
+
+    // ─── Lyrics Parsing, Tap-to-Sync & Editing ────────────────────────────────
+    function loadLyricsToEditor(switchToSync = true) {
+      const raw = document.getElementById('rawLyricsInput').value;
+      const rawLines = raw.split(/\r?\n/);
+      const parsed = [];
+      const lrcRegex = /^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\](.*)$/;
+      const stripTags = document.getElementById('stripSectionTags')?.checked ?? true;
+
+      rawLines.forEach(r => {
+        const trimmed = r.trim();
+        if (!trimmed) return;
+        const m = trimmed.match(lrcRegex);
+        if (m) {
+          const min = parseInt(m[1], 10);
+          const sec = parseInt(m[2], 10);
+          const msPart = m[3] ? parseInt(m[3].padEnd(3, '0').slice(0, 3), 10) : 0;
+          parsed.push({ id: ++lineIdSeq, time: min * 60 + sec + msPart / 1000, text: m[4].trim() });
+        } else if (/^\[(ti|ar|al|by|re|ve|length|offset):/i.test(trimmed)) {
+          return;
+        } else if (stripTags && /^\[[^\]]+\]$/.test(trimmed)) {
+          return;
+        } else {
+          parsed.push({ id: ++lineIdSeq, time: null, text: trimmed });
+        }
+      });
+
+      lines = parsed;
+      cursorIdx = 0;
+      stampHistory = [];
+      renderLines();
+      updateSyncStats();
+      drawWaveform();
+      if (switchToSync) switchTab('sync');
+    }
+
+    function stampActiveLine() {
+      if (lines.length === 0 || cursorIdx >= lines.length) return;
+      const line = lines[cursorIdx];
+      stampHistory.push({ idx: cursorIdx, prevTime: line.time });
+      line.est = false;
+      line.time = Math.max(0, audio.currentTime || 0);
+      if (cursorIdx < lines.length - 1) cursorIdx++;
+      renderLines();
+      updateSyncStats();
+      drawWaveform();
+      scrollActiveRowIntoView();
+    }
+
+    function undoLastStamp() {
+      if (stampHistory.length === 0) return;
+      const last = stampHistory.pop();
+      if (lines[last.idx]) lines[last.idx].time = last.prevTime;
+      cursorIdx = last.idx;
+      seekRelative(-3);
+      renderLines();
+      updateSyncStats();
+      drawWaveform();
+      scrollActiveRowIntoView();
+    }
+
+    function insertBreakAfterCursor() {
+      const insertAt = Math.min(lines.length, cursorIdx + 1);
+      lines.splice(insertAt, 0, { id: ++lineIdSeq, time: Math.max(0, audio.currentTime || 0), text: '' });
+      cursorIdx = insertAt;
+      renderLines();
+      updateSyncStats();
+    }
+
+    function clearAllTimestamps() {
+      lines.forEach(l => { l.time = null; });
+      cursorIdx = 0;
+      stampHistory = [];
+      renderLines();
+      updateSyncStats();
+      drawWaveform();
+    }
+
+    function renderLines() {
+      const box = document.getElementById('linesList');
+      if (lines.length === 0) {
+        box.innerHTML = '<div style="padding:36px;text-align:center;color:var(--muted);">Paste lyrics in Tab 1 or run Whisper AI Auto-Sync.</div>';
+        renderKaraoke();
+        return;
+      }
+
+      box.innerHTML = lines.map((l, idx) => {
+        const tsStr = l.time !== null ? formatTime(l.time) : '--:--.--';
+        const isCur = idx === cursorIdx;
+        return `<div class="line-row ${isCur ? 'active-cursor' : ''}" data-idx="${idx}">
+          <button type="button" class="ts-btn ${l.time !== null ? 'stamped' : ''} ${l.est ? 'est' : ''}" onclick="jumpToLine(${idx})" title="${l.est ? 'Estimated: Whisper did not hear this line' : 'Seek to line timestamp'}">${tsStr}</button>
+          <input type="text" class="line-text-in" value="${escapeHtml(l.text)}" placeholder="(Instrumental break)" oninput="lines[${idx}].text=this.value" onfocus="cursorIdx=${idx}" onkeydown="onLineInputKey(event, ${idx})" />
+          <div class="line-row-actions">
+            <button type="button" class="mini-btn" onclick="nudgeLine(${idx}, -0.1)">-0.1</button>
+            <button type="button" class="mini-btn" onclick="nudgeLine(${idx}, 0.1)">+0.1</button>
+            <button type="button" class="mini-btn" onclick="deleteLine(${idx})" title="Delete line"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>`;
+      }).join('');
+      renderKaraoke();
+    }
+
+    function jumpToLine(idx) {
+      cursorIdx = idx;
+      if (lines[idx] && lines[idx].time !== null && audio.src) {
+        audio.currentTime = lines[idx].time;
+      }
+      renderLines();
+    }
+    function nudgeLine(idx, delta) {
+      if (!lines[idx]) return;
+      lines[idx].est = false;
+      if (lines[idx].time === null) lines[idx].time = Math.max(0, audio.currentTime || 0);
+      else lines[idx].time = Math.max(0, lines[idx].time + delta);
+      renderLines();
+      drawWaveform();
+    }
+    function deleteLine(idx) {
+      lines.splice(idx, 1);
+      if (cursorIdx >= lines.length) cursorIdx = Math.max(0, lines.length - 1);
+      renderLines();
+      updateSyncStats();
+      drawWaveform();
+    }
+
+    function scrollChildIntoBox(box, child, center = true) {
+      if (!box || !child) return;
+      const boxRect = box.getBoundingClientRect();
+      const childRect = child.getBoundingClientRect();
+      const offsetInBox = childRect.top - boxRect.top + box.scrollTop;
+      const targetTop = center
+        ? Math.max(0, offsetInBox - (box.clientHeight / 2) + (child.clientHeight / 2))
+        : Math.max(0, offsetInBox - 12);
+      box.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }
+
+    function scrollActiveRowIntoView() {
+      const box = document.getElementById('linesList');
+      const row = box?.querySelector(`.line-row[data-idx="${cursorIdx}"]`);
+      scrollChildIntoBox(box, row, true);
+    }
+
+    function onLineInputKey(e, idx) {
+      if (e.key === 'Tab' || e.key === 'ArrowDown' || e.key === 'Enter') {
+        e.preventDefault();
+        const nextIdx = (e.key === 'Tab' && e.shiftKey)
+          ? Math.max(0, idx - 1)
+          : Math.min(lines.length - 1, idx + 1);
+        cursorIdx = nextIdx;
+        const box = document.getElementById('linesList');
+        const nextInput = box?.querySelector(`.line-row[data-idx="${nextIdx}"] .line-text-in`);
+        if (nextInput) {
+          nextInput.focus({ preventScroll: true });
+          scrollActiveRowIntoView();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prevIdx = Math.max(0, idx - 1);
+        cursorIdx = prevIdx;
+        const box = document.getElementById('linesList');
+        const prevInput = box?.querySelector(`.line-row[data-idx="${prevIdx}"] .line-text-in`);
+        if (prevInput) {
+          prevInput.focus({ preventScroll: true });
+          scrollActiveRowIntoView();
+        }
+      }
+    }
+
+    function playDoneChime() {
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ac.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.28);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.3);
+        });
+        setTimeout(() => { ac.close().catch(() => {}); }, 800);
+      } catch (e) {}
+    }
+
+    function updateSyncStats() {
+      const stamped = lines.filter(l => l.time !== null).length;
+      document.getElementById('stampedStats').textContent = `${stamped} / ${lines.length} synced`;
+      const hasStamped = stamped > 0;
+      ['exportLrcBtn', 'topExportLrcBtn', 'copyLrcBtn', 'exportSrtBtn', 'exportVttBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !hasStamped;
+      });
+    }
+
+    // ─── 60fps Live Karaoke + Playhead RAF Loop ───────────────────────────────
+    function renderKaraoke() {
+      lastActiveK = -2;
+      const stage = document.getElementById('karaokeStage');
+      if (lines.length === 0) {
+        stage.innerHTML = '<div class="k-line">Load audio &amp; sync lyrics to preview live karaoke</div>';
+        return;
+      }
+      stage.innerHTML = lines.map((l, i) =>
+        `<div class="k-line" data-kidx="${i}" onclick="jumpToLine(${i})">${escapeHtml(l.text || '♪ Instrumental ♪')}</div>`
+      ).join('');
+    }
+
+    let lastActiveK = -1;
+    function tickRaf() {
+      if (audio.src && !audio.paused) {
+        document.getElementById('curTimeLabel').textContent = formatTime(audio.currentTime);
+        drawWaveform();
+      } else if (audio.src) {
+        document.getElementById('curTimeLabel').textContent = formatTime(audio.currentTime);
+      }
+
+      if (lines.length > 0) {
+        const cur = (audio.currentTime || 0) - (offsetMs / 1000);
+        let activeIdx = -1;
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i].time !== null && lines[i].time <= cur + 0.05) {
+            activeIdx = i;
+          }
+        }
+        if (activeIdx !== lastActiveK) {
+          lastActiveK = activeIdx;
+          document.querySelectorAll('.k-line').forEach((el, idx) => {
+            el.classList.toggle('active', idx === activeIdx);
+            el.classList.toggle('past', activeIdx >= 0 && idx < activeIdx);
+          });
+          document.querySelectorAll('#linesList .line-row').forEach((el, idx) => {
+            el.classList.toggle('playing-now', idx === activeIdx);
+          });
+          if (activeIdx >= 0 && currentTab === 'karaoke') {
+            const stage = document.getElementById('karaokeStage');
+            const activeEl = stage?.querySelector(`.k-line[data-kidx="${activeIdx}"]`);
+            scrollChildIntoBox(stage, activeEl, true);
+          } else if (activeIdx >= 0 && currentTab === 'sync' && document.getElementById('followPlayhead')?.checked && !audio.paused) {
+            const box = document.getElementById('linesList');
+            const activeRow = box?.querySelector(`.line-row[data-idx="${activeIdx}"]`);
+            scrollChildIntoBox(box, activeRow, true);
+          }
+        }
+      }
+      requestAnimationFrame(tickRaf);
+    }
+    requestAnimationFrame(tickRaf);
+
+    // ─── Keyboard Shortcuts (Strict Input Focus Guard) ────────────────────────
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.code === 'ArrowDown' || e.code === 'Enter') {
+        if (currentTab === 'sync') {
+          e.preventDefault();
+          stampActiveLine();
+        }
+      } else if (e.code === 'ArrowUp') {
+        if (currentTab === 'sync' && lines.length > 0) {
+          e.preventDefault();
+          cursorIdx = Math.max(0, cursorIdx - 1);
+          renderLines();
+          scrollActiveRowIntoView();
+        }
+      } else if (e.code === 'Backspace' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
+        if (currentTab === 'sync') {
+          e.preventDefault();
+          undoLastStamp();
+        }
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        seekRelative(-3);
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        seekRelative(3);
+      }
+    });
+
+    // ─── Export (LRC / SRT / VTT) ────────────────────────────────────────────
+    function buildExportText(fmt) {
+      const sorted = lines
+        .filter(l => l.time !== null)
+        .map(l => ({ time: Math.max(0, l.time + offsetMs / 1000), text: l.text }))
+        .sort((a, b) => a.time - b.time);
+
+      const ti = document.getElementById('metaTitle').value.trim();
+      const ar = document.getElementById('metaArtist').value.trim();
+      const al = document.getElementById('metaAlbum').value.trim();
+      const by = document.getElementById('metaBy').value.trim();
+
+      if (fmt === 'lrc') {
+        const head = [];
+        if (ti) head.push(`[ti:${ti}]`);
+        if (ar) head.push(`[ar:${ar}]`);
+        if (al) head.push(`[al:${al}]`);
+        if (by) head.push(`[by:${by}]`);
+        head.push('[re:ZingSync Studio v2.0]');
+        const body = sorted.map(l => `[${formatTime(l.time)}]${l.text}`);
+        return head.concat(body).join('\n');
+      }
+
+      const dur = audio.duration || (sorted.length ? sorted[sorted.length - 1].time + 4 : 10);
+      if (fmt === 'srt') {
+        return sorted.map((l, i) => {
+          const end = i < sorted.length - 1 ? sorted[i + 1].time : Math.min(dur, l.time + 4);
+          return `${i + 1}\n${formatSrtTime(l.time, ',')} --> ${formatSrtTime(end, ',')}\n${l.text || '♪'}`;
+        }).join('\n\n');
+      }
+
+      return 'WEBVTT\n\n' + sorted.map((l, i) => {
+        const end = i < sorted.length - 1 ? sorted[i + 1].time : Math.min(dur, l.time + 4);
+        return `${formatSrtTime(l.time, '.')} --> ${formatSrtTime(end, '.')}\n${l.text || '♪'}`;
+      }).join('\n\n');
+    }
+
+    function downloadFormat(fmt) {
+      const content = buildExportText(fmt);
+      const base = (document.getElementById('metaTitle').value.trim() || 'lyrics').replace(/[\\/:*?"<>|]/g, '_');
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${base}.${fmt}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported .${fmt.toUpperCase()}`, 'success');
+    }
+
+    async function copyLrc() {
+      try {
+        await navigator.clipboard.writeText(buildExportText('lrc'));
+        showToast('LRC copied to clipboard', 'success');
+      } catch (e) {
+        showToast('Clipboard permission denied', 'error');
+      }
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+    function switchTab(name) {
+      currentTab = name;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, sec);
+      const m = Math.floor(s / 60);
+      const r = s - m * 60;
+      return String(m).padStart(2, '0') + ':' + r.toFixed(2).padStart(5, '0');
+    }
+
+    function formatSrtTime(sec, sep) {
+      const msTotal = Math.round(Math.max(0, sec) * 1000);
+      const h = Math.floor(msTotal / 3600000);
+      const m = Math.floor((msTotal % 3600000) / 60000);
+      const s = Math.floor((msTotal % 60000) / 1000);
+      const ms = msTotal % 1000;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}${sep}${String(ms).padStart(3, '0')}`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    let toastTimer;
+    function showToast(msg, type = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'show ' + type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = type; }, 2600);
+    }
+
+    applyTheme(currentTheme);
+    setLang(currentLang);
+    renderLines();
+  </script>
+</body>
+
+</html>
