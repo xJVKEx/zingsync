@@ -1130,7 +1130,7 @@
 
   <!-- Beta / Unstable Notice Banner -->
   <div class="beta-banner" id="zingBetaBanner">
-    <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <strong>BETA / EXPERIMENTAL AI:</strong> Local Whisper AI is slow and struggles on full mixed music. For best AI results, drop a clean vocal stem (UVR / Demucs), run AI Auto-Sync, then swap back to your main track (timestamps stay). <strong>Tap-to-Sync (<span class="kbd">↓</span> / <span class="kbd">Space</span>)</strong> works reliably · <a href="https://github.com/xJVKEx/zingsync/issues/new" target="_blank" rel="noopener noreferrer" style="color:var(--sakura);font-weight:700;text-decoration:underline;">Report Issue</a></span>
+    <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <strong>BETA / EXPERIMENTAL AI:</strong> Local Whisper AI is slow and struggles on full mixed music. For best AI results, drop a clean vocal stem (UVR / Demucs), run AI Auto-Sync, then swap back to your main track (timestamps stay). <strong>Tap-to-Sync (<span class="kbd">↓</span> / <span class="kbd">Space</span>)</strong> works reliably · <a href="https://github.com/xJVKEx/zingsync/issues/new" target="_blank" rel="noopener noreferrer" style="color:var(--sakura);font-weight:700;text-decoration:underline;">GitHub Issue</a> · <button type="button" onclick="openDiscordFeedback()" style="color:var(--cyan);font-weight:700;text-decoration:underline;border:none;padding:0;background:transparent;">Discord</button></span>
     <button type="button" onclick="this.parentElement.style.display='none'" aria-label="Dismiss notice">Dismiss</button>
   </div>
 
@@ -1395,11 +1395,13 @@
     <div class="studio-footer-inner">
       <div><strong>ZingSync Studio v2.0</strong> · Built by <a href="https://xjvkex.lol">xJVKEx</a> · 100% Client-Side
         Audio &amp; Whisper Engine</div>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;">
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
         <a href="https://github.com/xJVKEx/zingsync" target="_blank" rel="noopener noreferrer"><i
             class="fa-brands fa-github" aria-hidden="true"></i> Source</a>
         <a href="https://github.com/xJVKEx/zingsync/issues/new" target="_blank" rel="noopener noreferrer"><i
             class="fa-solid fa-bug" aria-hidden="true"></i> Report Issue</a>
+        <a href="#feedback" onclick="event.preventDefault();openDiscordFeedback()"><i
+            class="fa-brands fa-discord" aria-hidden="true"></i> Send to Discord</a>
         <a href="THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer"><i
             class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Licenses</a>
         <a href="https://xjvkex.lol/wishlist.xx"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Support</a>
@@ -1408,6 +1410,26 @@
   </footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Send to Discord Modal -->
+  <div id="discordFeedbackModal" role="dialog" aria-modal="true" aria-labelledby="fbModalTitle" onclick="if(event.target===this) closeDiscordFeedback()" style="position:fixed;inset:0;z-index:160;background:rgba(4,5,9,0.82);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:18px;">
+    <div style="width:min(480px,94vw);background:var(--surface-elev);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,0.85);overflow:hidden;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border-soft);">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:14.5px;" id="fbModalTitle"><i class="fa-brands fa-discord" style="color:#818cf8;" aria-hidden="true"></i> Send Bug / Feedback to Discord</div>
+        <button type="button" class="btn btn-sm" onclick="closeDiscordFeedback()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:10px;">
+        <select id="fbKind" class="studio-select">
+          <option value="bug" selected>Bug Report</option>
+          <option value="feature">Feature Request</option>
+        </select>
+        <textarea id="fbMessage" class="studio-input" rows="4" placeholder="Describe what happened or what you'd like added (min 4 chars)..."></textarea>
+        <button type="button" class="btn btn-primary btn-block" id="fbSendBtn" onclick="submitDiscordFeedback()">
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send to Discord
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script>
     // ─── State & Audio Engine ─────────────────────────────────────────────────
@@ -2435,6 +2457,39 @@
       el.className = 'show ' + type;
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { el.className = type; }, 2600);
+    }
+
+    function openDiscordFeedback() { document.getElementById('discordFeedbackModal').style.display = 'flex'; }
+    function closeDiscordFeedback() { document.getElementById('discordFeedbackModal').style.display = 'none'; }
+    async function submitDiscordFeedback() {
+      const msg = (document.getElementById('fbMessage').value || '').trim();
+      if (msg.length < 4) { showToast('Please enter at least 4 characters', 'error'); return; }
+      const btn = document.getElementById('fbSendBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('https://xjvkex.lol/api/scry-feedback.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kind: document.getElementById('fbKind').value,
+            app: 'zingsync',
+            version: '2.0',
+            message: msg,
+            diagnostics: `${navigator.userAgent.slice(0, 120)} | ${window.innerWidth}x${window.innerHeight}`
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          document.getElementById('fbMessage').value = '';
+          closeDiscordFeedback();
+          showToast('Sent to Discord!', 'success');
+        } else {
+          showToast(data.error || 'Failed to send feedback', 'error');
+        }
+      } catch (e) {
+        showToast('Network error sending feedback', 'error');
+      }
+      btn.disabled = false;
     }
 
     applyTheme(currentTheme);
