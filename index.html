@@ -1581,18 +1581,20 @@
           const vOffline = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetRate), targetRate);
           const midBuf = vOffline.createBuffer(1, decoded.length, decoded.sampleRate);
           const outCh = midBuf.getChannelData(0);
-          if (decoded.numberOfChannels >= 2) {
-            const L = decoded.getChannelData(0);
-            const R = decoded.getChannelData(1);
-            for (let i = 0; i < decoded.length; i++) {
-              const mid = 0.5 * (L[i] + R[i]);
-              const side = Math.abs(L[i] - R[i]);
-              const gate = Math.max(0.12, 1 - Math.min(1, side * 1.4));
-              outCh[i] = mid * gate;
+            if (decoded.numberOfChannels >= 2) {
+              const L = decoded.getChannelData(0);
+              const R = decoded.getChannelData(1);
+              for (let i = 0; i < decoded.length; i++) {
+                const mid = 0.5 * (L[i] + R[i]);
+                const side = Math.abs(L[i] - R[i]);
+                const energy = Math.abs(L[i]) + Math.abs(R[i]) + 1e-4;
+                const sideRatio = side / energy;
+                const gate = Math.max(0.25, 1 - sideRatio * 0.75);
+                outCh[i] = mid * gate;
+              }
+            } else {
+              outCh.set(ch0);
             }
-          } else {
-            outCh.set(ch0);
-          }
           const vSrc = vOffline.createBufferSource();
           vSrc.buffer = midBuf;
           const hp = vOffline.createBiquadFilter();
@@ -1606,7 +1608,17 @@
           lp.connect(vOffline.destination);
           vSrc.start(0);
           const vRendered = await vOffline.startRendering();
-          decodedVocalPcm16k = vRendered.getChannelData(0);
+          const vPcm = vRendered.getChannelData(0);
+          let peak = 0;
+          for (let i = 0; i < vPcm.length; i++) {
+            const a = Math.abs(vPcm[i]);
+            if (a > peak) peak = a;
+          }
+          if (peak > 1e-4 && peak < 0.85) {
+            const gain = Math.min(6, 0.9 / peak);
+            for (let i = 0; i < vPcm.length; i++) vPcm[i] *= gain;
+          }
+          decodedVocalPcm16k = vPcm;
         } catch (vfErr) {
           decodedVocalPcm16k = decodedPcm16k;
         }
@@ -1759,7 +1771,7 @@
             const opts = {
               chunk_length_s: 30,
               stride_length_s: 5,
-              return_timestamps: true,
+              return_timestamps: 'word',
               chunk_callback: (ch) => {
                 chunkIdx++;
                 self.postMessage({
@@ -1775,7 +1787,11 @@
             try {
               output = await transcriber(audio, opts);
             } catch (tsErr) {
-              if (dev === 'webgpu') {
+              const msg = String(tsErr?.message || tsErr || '');
+              if (opts.return_timestamps === 'word' && /cross.?attention|timestamp/i.test(msg)) {
+                opts.return_timestamps = true;
+                output = await transcriber(audio, opts);
+              } else if (dev === 'webgpu') {
                 self.postMessage({ status: 'loading', message: 'WebGPU inference failed, switching to WASM CPU...' });
                 transcriber = await loadPipe(model, 'wasm');
                 cachedKey = model + '|wasm';
@@ -1997,55 +2013,102 @@
 
       if (wordStream.length === 0) return;
 
-      const STOP = new Set(['a','i','in','on','at','to','of','it','is','my','me','we','be','so','or','no','by','up','the','and','for','but','you']);
-      let wPtr = 0;
-      let matchedCount = 0;
-      const anchors = new Array(lines.length).fill(null);
+      const STOP = new Set(['a','i','in','on','at','to','of','it','is','my','me','we','be','so','or','no','by','up','the','and','for','but','you','im','all']);
+      const tokMatch = (target, cand) => {
+        if (target === cand) return 1.0;
+        if (target.length >= 4 && cand.length >= 4 && (cand.includes(target) || target.includes(cand))) return 0.65;
+        return 0;
+      };
 
-      lines.forEach((line, idx) => {
-        line.est = false;
-        const lineTokens = normalizeTok(line.text).split(/\s+/).filter(Boolean);
-        if (lineTokens.length === 0) return;
+      // Score every candidate (line i, word j) with in-order fuzzy matching (tolerates 1-2 dropped/extra words)
+      const lineData = lines.map(l => normalizeTok(l.text).split(/\s+/).filter(Boolean));
+      const candidates = lines.map(() => []);
+      for (let i = 0; i < lines.length; i++) {
+        lines[i].est = false;
+        const toks = lineData[i];
+        if (toks.length === 0) continue;
+        const maxWeight = toks.reduce((acc, t) => acc + (STOP.has(t) || t.length <= 2 ? 1.0 : 3.2), 0);
+        const minReq = toks.length <= 2 ? maxWeight * 0.5 : Math.max(4.0, maxWeight * 0.35);
 
-        // Constrain search window to monotonic forward band around expected song position
-        const expectedTime = (idx / Math.max(1, lines.length)) * dur;
-        const maxJumpTime = Math.max(expectedTime + 45, (idx > 0 && anchors[idx - 1] !== null ? anchors[idx - 1] : 0) + 55);
-        let bestIdx = -1;
-        let bestScore = 0;
-
-        for (let i = wPtr; i < wordStream.length; i++) {
-          if (wordStream[i].time > maxJumpTime && bestIdx >= 0) break;
-          if (wordStream[i].time > maxJumpTime + 25) break;
+        for (let j = 0; j < wordStream.length; j++) {
+          const firstHit = tokMatch(toks[0], wordStream[j].word);
+          const secondHit = toks.length > 1 ? tokMatch(toks[1], wordStream[j].word) : 0;
+          if (firstHit === 0 && secondHit === 0) continue;
 
           let score = 0;
           let contentHits = 0;
-          const checkLen = Math.min(4, lineTokens.length);
-          for (let k = 0; k < checkLen && (i + k) < wordStream.length; k++) {
-            const target = lineTokens[k];
-            const cand = wordStream[i + k].word;
+          let wPos = j;
+          const windowEnd = Math.min(wordStream.length, j + toks.length + 3);
+          for (let ti = 0; ti < toks.length && wPos < windowEnd; ti++) {
+            const target = toks[ti];
             const isStop = STOP.has(target) || target.length <= 2;
-            if (cand === target) {
-              score += isStop ? 1.0 : 3.5;
-              if (!isStop) contentHits++;
-            } else if (target.length >= 4 && cand.length >= 4 && (cand.includes(target) || target.includes(cand))) {
-              score += 1.5;
-              contentHits++;
+            let bestW = -1;
+            let bestM = 0;
+            for (let k = wPos; k < Math.min(windowEnd, wPos + 3); k++) {
+              const m = tokMatch(target, wordStream[k].word);
+              if (m > bestM) { bestM = m; bestW = k; }
+            }
+            if (bestW >= 0) {
+              score += bestM * (isStop ? 1.0 : 3.2);
+              if (!isStop && bestM >= 0.65) contentHits++;
+              wPos = bestW + 1;
             }
           }
-          if (score > bestScore && (contentHits >= 1 || lineTokens.length <= 2)) {
-            bestScore = score;
-            bestIdx = i;
+          if (score >= minReq && (contentHits >= 1 || toks.length <= 2)) {
+            candidates[i].push({ j, time: wordStream[j].time, score, endJ: wPos });
           }
         }
+      }
 
-        const minReq = lineTokens.length <= 2 ? 2.0 : 4.5;
-        if (bestIdx >= 0 && bestScore >= minReq) {
-          anchors[idx] = wordStream[bestIdx].time;
-          line.time = wordStream[bestIdx].time;
-          matchedCount++;
-          wPtr = Math.min(wordStream.length - 1, bestIdx + Math.max(1, Math.floor(lineTokens.length * 0.7)));
-        }
+      // Global monotonic DP across all lines: prevents a single missed/repeated line from jumping 90s ahead
+      const L = lines.length;
+      const avgLineDur = dur / Math.max(1, L);
+      const dp = candidates.map((cands, i) => {
+        const expectedT = (i / Math.max(1, L)) * dur;
+        return cands.map(c => c.score - Math.abs(c.time - expectedT) * 0.04);
       });
+      const prevPtr = candidates.map(cands => new Array(cands.length).fill(null));
+      let bestGlobal = { i: -1, ci: -1, val: 0 };
+
+      for (let i = 0; i < L; i++) {
+        for (let ci = 0; ci < candidates[i].length; ci++) {
+          const cur = candidates[i][ci];
+          let bestVal = dp[i][ci];
+          let bestFrom = null;
+          for (let pi = 0; pi < i; pi++) {
+            const expectedDelta = (i - pi) * avgLineDur;
+            for (let pci = 0; pci < candidates[pi].length; pci++) {
+              const prev = candidates[pi][pci];
+              if (prev.j >= cur.j || prev.time >= cur.time - 0.15) continue;
+              const actualDelta = cur.time - prev.time;
+              // Penalize huge unexpected time jumps vs expected song pacing
+              const jumpPenalty = Math.max(0, Math.abs(actualDelta - expectedDelta) - 18) * 0.12;
+              const candVal = dp[pi][pci] + cur.score - jumpPenalty;
+              if (candVal > bestVal) {
+                bestVal = candVal;
+                bestFrom = { pi, pci };
+              }
+            }
+          }
+          dp[i][ci] = bestVal;
+          prevPtr[i][ci] = bestFrom;
+          if (bestVal > bestGlobal.val) {
+            bestGlobal = { i, ci, val: bestVal };
+          }
+        }
+      }
+
+      const anchors = new Array(L).fill(null);
+      let matchedCount = 0;
+      let curNode = bestGlobal.i >= 0 ? { pi: bestGlobal.i, pci: bestGlobal.ci } : null;
+      while (curNode) {
+        const { pi, pci } = curNode;
+        const c = candidates[pi][pci];
+        anchors[pi] = c.time;
+        lines[pi].time = c.time;
+        matchedCount++;
+        curNode = prevPtr[pi][pci];
+      }
 
       // Interpolate unmatched lines smoothly between surrounding matched anchors
       for (let idx = 0; idx < lines.length; idx++) {
