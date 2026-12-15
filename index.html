@@ -1866,7 +1866,7 @@
       logAiConsole(`Starting ${modelId} (${navigator.gpu ? 'WebGPU' : 'WASM'})...`);
 
       const worker = getWhisperWorker();
-      let lastLoggedFile = '';
+      const loggedFiles = new Set();
       const estTotalChunks = Math.max(1, Math.ceil((audio.duration || (srcPcm.length / 16000)) / 25));
       const heardBox = document.getElementById('aiHeardBox');
       const heardTextEl = document.getElementById('aiHeardText');
@@ -1880,8 +1880,8 @@
           fill.classList.remove('indeterminate');
           fill.style.width = msg.pct + '%';
           st.textContent = `Loading weights (${msg.pct}%) ${msg.file}`;
-          if (msg.file && msg.file !== lastLoggedFile) {
-            lastLoggedFile = msg.file;
+          if (msg.file && !loggedFiles.has(msg.file)) {
+            loggedFiles.add(msg.file);
             logAiConsole(`Fetching ${msg.file}...`);
           }
         } else if (msg.status === 'running') {
@@ -2013,10 +2013,30 @@
 
       if (wordStream.length === 0) return;
 
-      const STOP = new Set(['a','i','in','on','at','to','of','it','is','my','me','we','be','so','or','no','by','up','the','and','for','but','you','im','all']);
+      const STOP = new Set(['a','i','in','on','at','to','of','it','is','my','me','we','be','so','or','no','by','up','the','and','for','but','you','im']);
+      const phonetic = (w) => w
+        .replace(/gh$/g, '')
+        .replace(/kn/g, 'n')
+        .replace(/ph/g, 'f')
+        .replace(/[aeiouy]+/g, '')
+        .replace(/(.)\1+/g, '$1');
+      const edit1 = (a, b) => {
+        if (Math.abs(a.length - b.length) > 1) return false;
+        let i = 0, j = 0, diff = 0;
+        while (i < a.length && j < b.length) {
+          if (a[i] === b[j]) { i++; j++; continue; }
+          if (++diff > 1) return false;
+          if (a.length > b.length) i++;
+          else if (b.length > a.length) j++;
+          else { i++; j++; }
+        }
+        return diff + (a.length - i) + (b.length - j) <= 1;
+      };
       const tokMatch = (target, cand) => {
         if (target === cand) return 1.0;
-        if (target.length >= 4 && cand.length >= 4 && (cand.includes(target) || target.includes(cand))) return 0.65;
+        if (target.length >= 4 && cand.length >= 4 && (cand.includes(target) || target.includes(cand))) return 0.7;
+        if (target.length >= 4 && cand.length >= 4 && edit1(target, cand)) return 0.65;
+        if (target.length >= 2 && cand.length >= 2 && target[0] === cand[0] && phonetic(target) === phonetic(cand)) return 0.65;
         return 0;
       };
 
@@ -2031,15 +2051,17 @@
         const minReq = toks.length <= 2 ? maxWeight * 0.5 : Math.max(4.0, maxWeight * 0.35);
 
         for (let j = 0; j < wordStream.length; j++) {
-          const firstHit = tokMatch(toks[0], wordStream[j].word);
-          const secondHit = toks.length > 1 ? tokMatch(toks[1], wordStream[j].word) : 0;
-          if (firstHit === 0 && secondHit === 0) continue;
+          let anchorTi = -1;
+          for (let ti = 0; ti < Math.min(3, toks.length); ti++) {
+            if (tokMatch(toks[ti], wordStream[j].word) > 0) { anchorTi = ti; break; }
+          }
+          if (anchorTi < 0) continue;
 
           let score = 0;
           let contentHits = 0;
           let wPos = j;
-          const windowEnd = Math.min(wordStream.length, j + toks.length + 3);
-          for (let ti = 0; ti < toks.length && wPos < windowEnd; ti++) {
+          const windowEnd = Math.min(wordStream.length, j + (toks.length - anchorTi) + 3);
+          for (let ti = anchorTi; ti < toks.length && wPos < windowEnd; ti++) {
             const target = toks[ti];
             const isStop = STOP.has(target) || target.length <= 2;
             let bestW = -1;
@@ -2055,7 +2077,8 @@
             }
           }
           if (score >= minReq && (contentHits >= 1 || toks.length <= 2)) {
-            candidates[i].push({ j, time: wordStream[j].time, score, endJ: wPos });
+            const startJ = Math.max(0, j - anchorTi);
+            candidates[i].push({ j: startJ, time: wordStream[startJ].time, score, endJ: wPos });
           }
         }
       }
